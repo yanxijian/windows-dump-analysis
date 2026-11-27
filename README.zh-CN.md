@@ -1,12 +1,13 @@
 # windows-dump-analysis
 
-**简体中文** · [English](README.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
+**ç®€ä½“ä¸­æ–‡** Â· [English](README.md) Â· [æ—¥æœ¬èªž](README.ja.md) Â· [í•œêµ­ì–´](README.ko.md)
 
-<!-- translated-from: README.md sha256:9b333ce5ba44 -->
-
+[![hygiene](https://github.com/yanxijian/windows-dump-analysis/actions/workflows/hygiene.yml/badge.svg)](https://github.com/yanxijian/windows-dump-analysis/actions/workflows/hygiene.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11-0078d4.svg)](#)
 [![DSH skill](https://img.shields.io/badge/DeepSeek%20Harness-skill-6a5acd.svg)](#)
+
+<!-- translated-from: README.md sha256:68935b31c575 -->
 
 一个用于分析 Windows 用户态崩溃转储（dump）的 [DeepSeek Harness](https://github.com/deepseek-ai) 技能，面向**原生 C++ 与 Qt** 程序，只依赖 `cdb.exe`。
 

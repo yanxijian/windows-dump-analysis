@@ -1,12 +1,13 @@
 # windows-dump-analysis
 
-**日本語** · [English](README.md) · [简体中文](README.zh-CN.md) · [한국어](README.ko.md)
+**æ—¥æœ¬èªž** Â· [English](README.md) Â· [ç®€ä½“ä¸­æ–‡](README.zh-CN.md) Â· [í•œêµ­ì–´](README.ko.md)
 
-<!-- translated-from: README.md sha256:9b333ce5ba44 -->
-
+[![hygiene](https://github.com/yanxijian/windows-dump-analysis/actions/workflows/hygiene.yml/badge.svg)](https://github.com/yanxijian/windows-dump-analysis/actions/workflows/hygiene.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11-0078d4.svg)](#)
 [![DSH skill](https://img.shields.io/badge/DeepSeek%20Harness-skill-6a5acd.svg)](#)
+
+<!-- translated-from: README.md sha256:68935b31c575 -->
 
 **ネイティブ C++ と Qt** アプリケーションの Windows ユーザーモードダンプを、`cdb.exe` だけで解析する [DeepSeek Harness](https://github.com/deepseek-ai) スキルです。
 

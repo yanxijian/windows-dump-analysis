@@ -1,4 +1,4 @@
-// Regression fixture for windows-dump-analysis.
+﻿// Regression fixture for windows-dump-analysis.
 // Builds three scenarios so the skill's chains can be exercised on real dumps:
 //   crash : null write -> 0xC0000005, full dump written from the unhandled filter
 //   hang  : two threads taking the same two critical sections in opposite order
