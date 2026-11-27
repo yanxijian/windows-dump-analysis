@@ -60,6 +60,11 @@
       "glob": ".githooks/commit-msg",
       "bom": false,
       "eol": "lf"
+    },
+    {
+      "glob": "references/*.md",
+      "bom": false,
+      "eol": "lf"
     }
   ],
   "width": {
@@ -88,11 +93,18 @@
     "scripts/repo_rules.py",
     ".githooks/pre-commit",
     ".githooks/commit-msg",
-    ".github/workflows/hygiene.yml"
+    ".github/workflows/hygiene.yml",
+    "references/crash.md",
+    "references/hang-deadlock.md",
+    "references/leak.md",
+    "references/method.md",
+    "references/report.md",
+    "references/cheatsheet.md"
   ],
   "markdown": {
     "globs": [
-      "*.md"
+      "*.md",
+      "references/*.md"
     ],
     "check_links": true,
     "languages": {

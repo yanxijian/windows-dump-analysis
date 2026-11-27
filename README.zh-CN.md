@@ -7,7 +7,7 @@
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11-0078d4.svg)](#)
 [![DSH skill](https://img.shields.io/badge/DeepSeek%20Harness-skill-6a5acd.svg)](#)
 
-<!-- translated-from: README.md sha256:68935b31c575 -->
+<!-- translated-from: README.md sha256:cf56fab9a9a3 -->
 
 一个用于分析 Windows 用户态崩溃转储（dump）的 [DeepSeek Harness](https://github.com/deepseek-ai) 技能，面向**原生 C++ 与 Qt** 程序，只依赖 `cdb.exe`。
 
@@ -30,7 +30,7 @@ cdb.exe -z app.dmp -y "<pdbs>;SRV*C:\Symbols*https://msdl.microsoft.com/download
 - **强制源码核对**：栈上的行号只是线索，不是结论；在给根因之前必须打开本地源码、读该行上下的上下文。
 - **Minidump 分支**：dump 里没有堆结构时，自动改走 `!address -summary` + 全线程栈聚类，并给出可直接执行的 Full Dump 抓取参数（`.dump /ma`、`procdump -ma`、WER `LocalDumps`）。
 - **输出天然有界**：凡是可能刷出上千行的命令，一律先落盘、再过滤、最后删除临时文件；`scripts/cdb-chain.ps1` 用 `-MaxLines` 与自动清理把这条规则变成机械保证。
-- **证据阶梯与置信度分级**：`!analyze -v` 的桶名、`MODULE_NAME` 只用来缩短候选集，结论必须指出被违反的不变量及其证据。
+- **证据阶梯与结论档位**：`!analyze -v` 的桶名、`MODULE_NAME` 只用来缩短候选集；结论必须指出被违反的不变量、证据，以及档位（仅诊断 / 候选修复 / 已确认修复）。
 
 ## 安装
 

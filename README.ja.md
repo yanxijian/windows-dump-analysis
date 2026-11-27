@@ -7,7 +7,7 @@
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11-0078d4.svg)](#)
 [![DSH skill](https://img.shields.io/badge/DeepSeek%20Harness-skill-6a5acd.svg)](#)
 
-<!-- translated-from: README.md sha256:68935b31c575 -->
+<!-- translated-from: README.md sha256:cf56fab9a9a3 -->
 
 **ネイティブ C++ と Qt** アプリケーションの Windows ユーザーモードダンプを、`cdb.exe` だけで解析する [DeepSeek Harness](https://github.com/deepseek-ai) スキルです。
 
@@ -30,7 +30,7 @@ cdb.exe -z app.dmp -y "<pdbs>;SRV*C:\Symbols*https://msdl.microsoft.com/download
 - **ソース確認は必須** — スタック上の行番号は手がかりであって結論ではありません。根本原因を述べる前に、ローカルソースの該当行の前後を読むことを義務づけています。
 - **ミニダンプ分岐** — ヒープ構造を含まないダンプでは、`!address -summary` と全スレッドのスタッククラスタリングに切り替え、フルダンプ取得の具体例（`.dump /ma`、`procdump -ma`、WER `LocalDumps`）を示します。
 - **出力はそもそも有界** — 数千行になり得るコマンドは必ず一時ログに落とし、絞り込んでから削除します。`scripts/cdb-chain.ps1` は `-MaxLines` と自動削除でこの規約を機械的に守ります。
-- **証拠の階梯と信頼度** — `!analyze -v` のバケット名や `MODULE_NAME` は候補を絞るためだけに使い、結論では破られた不変条件とその証拠を必ず示します。
+- **証拠の階梯と結論の段階** — `!analyze -v` のバケット名や `MODULE_NAME` は候補を絞るためだけに使い、結論では破られた不変条件・証拠・段階（診断のみ / 修正候補 / 修正確認済み）を必ず示します。
 
 ## インストール
 

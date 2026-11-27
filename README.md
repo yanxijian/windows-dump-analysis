@@ -28,7 +28,7 @@ Extras that matter in practice:
 - **Source verification is mandatory** — a stack frame line number is treated as a lead, not a conclusion; the agent must open the local source file around that line before claiming a root cause.
 - **Minidump branch** — when the dump carries no heap structures, the skill switches to `!address -summary` + thread-stack clustering and prints concrete full-dump capture parameters (`.dump /ma`, `procdump -ma`, WER `LocalDumps`).
 - **Bounded output by construction** — anything that can print thousands of lines is redirected to a temporary log, filtered, and deleted afterwards. `scripts/cdb-chain.ps1` enforces this mechanically (`-MaxLines`, auto-cleanup, one-line errors).
-- **Evidence ladder and confidence calibration** — `!analyze -v` buckets and `MODULE_NAME` are routing hints only; every conclusion names the violated invariant and its evidence.
+- **Evidence ladder and conclusion tiers** — `!analyze -v` buckets and `MODULE_NAME` are routing hints only; every conclusion names the violated invariant, its evidence, and its tier (diagnosis-only / candidate-fix / confirmed-fix).
 
 ## Install
 
@@ -45,8 +45,10 @@ The skill appears in the catalog immediately; no restart is needed.
 
 Requirements:
 
-- Windows 10/11 with the Windows SDK **Debugging Tools for Windows**
-  (`C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\cdb.exe`). A `Debuggers\x64`
+- Windows 10/11 with either the Windows SDK **Debugging Tools for Windows**
+  (`...\Windows Kits\10\Debuggers\<arch>\cdb.exe`), or the Store WinDbg package, which
+  provides `cdbX64.exe` / `cdbX86.exe`. The helper script probes SDK paths, `cdb*.exe` on
+  `PATH`, and the Store package; `-Arch x86` selects the 32-bit debugger. A `Debuggers\x64`
   folder that only contains `dbghelp.dll` and friends is the redist, not the debugger.
 - PowerShell 5.1 or later for the helper script.
 - Matching PDBs for your own binaries. Qt ships no private PDBs; line-level Qt frames need a
@@ -103,8 +105,9 @@ skill can be regression tested end to end. Clone it as a sibling (`../windows-du
 ## Repository layout
 
 ```
-SKILL.md                  the skill body (loaded by DeepSeek Harness)
-scripts/cdb-chain.ps1     bounded CDB chain runner (12 chains)
+SKILL.md                  entry: boundaries, environment, output rules, chains (loaded by DSH)
+references/*.md           scenario manuals: crash, hang-deadlock, leak, method, report, cheatsheet
+scripts/cdb-chain.ps1     bounded CDB chain runner (12 chains, -Arch x64|x86)
 tests/dumptest.cpp        fixture: crash / deadlock / leak modes
 tests/run-tests.ps1       builds the fixture, captures dumps, runs every chain
 ```

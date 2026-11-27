@@ -36,7 +36,11 @@
   -Chain instances 的搜索范围，例如 "00000228cfc70000 L?0x02100000"。
 
 .PARAMETER Cdb
-  显式指定 cdb.exe；默认在 Windows Kits 两个标准路径与 PATH 里找。
+  显式指定 cdb.exe；默认依次探测 Windows Kits、PATH 里的 cdb.exe / cdbX64.exe /
+  cdbX86.exe、以及商店版 WinDbg 的别名与包内路径。
+
+.PARAMETER Arch
+  x64（默认）或 x86。x64 调试器可以直接打开 32 位（WOW64）dump；需要 32 位扩展时用 x86。
 
 .PARAMETER MaxLines
   回显上限，默认 90（配合防爆铁律）。
@@ -65,6 +69,8 @@ param(
     [string]$Symbol,
     [string]$Range,
     [string]$Cdb,
+    [ValidateSet('x64', 'x86')]
+    [string]$Arch = 'x64',
     [int]$MaxLines = 90,
     [switch]$KeepLog,
     [switch]$Raw,
@@ -81,6 +87,21 @@ trap {
 
 # 系统与 Qt 核心框架模块：定位业务帧、线程聚类时统一剔除
 $sysOrQt = '(nt|ntdll|KERNELBASE|KERNEL32|USER32|GDI32|win32u|ucrtbase|msvcrt|vcruntime140|msvcp140|vcruntime|combase|ole32|RPCRT4|Qt6Core|Qt6Gui|Qt6Widgets|Qt6Network|Qt6Qml|Qt6Sql|Qt6Concurrent)!'
+
+# 栈帧行：x64 是 "SP`Ret" 两列；x86（WOW64）是 "ChildEBP RetAddr" 两列 8 位十六进制。
+# 只认 x64 会让 32 位 dump 的 frames/threads/cluster 全部解析为空。
+$frameRx = @(
+    '^\s*(?:[0-9a-f]{2}\s+)?[0-9a-f]{8,}`[0-9a-f]{8,}\s+(?:[0-9a-f]{8,}`[0-9a-f]{8,}|-+`-+)\s+(.+)$',
+    '^\s*[0-9a-f]{8}\s+[0-9a-f]{8}\s+(.+)$'
+)
+
+function Get-FrameSite {
+    param([string]$Line)
+    foreach ($rx in $frameRx) {
+        if ($Line -match $rx) { return $matches[1].Trim() }
+    }
+    return $null
+}
 
 # 等待类帧（挂起分析）
 $waitPattern = 'NtWaitForSingleObject|NtWaitForMultipleObjects|NtWaitForAlertByThreadId|NtUserMessageCall|NtUserGetMessage|NtUserWaitMessage|NtAlpcSendWaitReceivePort|NtRemoveIoCompletion|NtWaitForWorkViaWorkerFactory|RtlEnterCriticalSection|RtlpWaitOnCriticalSection|RtlAcquireSRWLock|WaitForSingleObject|QEventLoop!QEventLoop::exec|QThread::wait|QSemaphore'
@@ -106,19 +127,48 @@ $presets = @(
 )
 
 function Resolve-CdbPath {
-    param([string]$Explicit)
+    param([string]$Explicit, [string]$Arch = 'x64')
     if ($Explicit) {
         if (Test-Path -LiteralPath $Explicit) { return (Resolve-Path -LiteralPath $Explicit).Path }
         throw "-Cdb 指向的文件不存在：$Explicit"
     }
-    foreach ($candidate in @(
-            'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\cdb.exe',
-            'C:\Program Files\Windows Kits\10\Debuggers\x64\cdb.exe')) {
+
+    # 1) Windows SDK Debugging Tools（x86 dump 用 Debuggers\x86）
+    $kits = @()
+    if ($env:ProgramFiles) { $kits += (Join-Path $env:ProgramFiles "Windows Kits\10\Debuggers\$Arch\cdb.exe") }
+    if (${env:ProgramFiles(x86)}) { $kits += (Join-Path ${env:ProgramFiles(x86)} "Windows Kits\10\Debuggers\$Arch\cdb.exe") }
+    foreach ($candidate in $kits) {
         if (Test-Path -LiteralPath $candidate) { return $candidate }
     }
-    $found = Get-Command cdb.exe -ErrorAction SilentlyContinue
-    if ($found) { return $found.Source }
-    throw '找不到 cdb.exe：请安装 Windows SDK 的 Debugging Tools for Windows，或用 -Cdb 指定路径。'
+
+    # 2) 命令名：SDK 是 cdb.exe；商店版 WinDbg 的别名是 cdbX64.exe / cdbX86.exe
+    foreach ($name in @('cdb.exe', 'cdbX64.exe', 'cdbX86.exe')) {
+        $found = Get-Command $name -ErrorAction SilentlyContinue
+        if ($found) { return $found.Source }
+    }
+
+    # 3) 商店版 WinDbg：别名目录与包内 amd64 目录（别名可能不在 PATH）
+    $direct = @()
+    if ($env:LOCALAPPDATA) {
+        $direct += (Join-Path $env:LOCALAPPDATA "Microsoft\WindowsApps\cdb$Arch.exe")
+        $direct += (Join-Path $env:LOCALAPPDATA "Microsoft\WindowsApps\cdb.exe")
+    }
+    foreach ($candidate in $direct) {
+        if (Test-Path -LiteralPath $candidate) { return $candidate }
+    }
+    if ($env:ProgramFiles) {
+        $pkgRoot = Join-Path $env:ProgramFiles 'WindowsApps'
+        $hits = Get-ChildItem -Path $pkgRoot -Directory -Filter 'Microsoft.WinDbg_*' -ErrorAction SilentlyContinue
+        foreach ($pkg in $hits) {
+            foreach ($sub in @($Arch, 'amd64', 'x64')) {
+                $candidate = Join-Path $pkg.FullName "$sub\cdb.exe"
+                if (Test-Path -LiteralPath $candidate) { return $candidate }
+            }
+        }
+    }
+
+    $msg = '找不到 cdb.exe：安装 Windows SDK 的 Debugging Tools for Windows，或安装商店版 WinDbg（提供 cdbX64.exe / cdbX86.exe），或用 -Cdb 指定路径。架构必须与 dump 一致。'
+    throw $msg
 }
 
 function Invoke-CdbOnce {
@@ -179,12 +229,12 @@ function Split-ThreadBlocks {
             }
             $blocks += $cur
         }
-        elseif ($cur -and $line -match '^\s*(?:[0-9a-f]{2}\s+)?[0-9a-f]{8,}[`][0-9a-f]{8,}\s+(?:[0-9a-f]{8,}[`][0-9a-f]{8,}|-+[`]-+)\s+(.+)$') {
-            $site = $matches[1].Trim()
-            # 栈帧必然含 module!symbol；这条同时排掉反汇编行与 s -q 结果行
-            if ($site -match '!') {
+        elseif ($cur) {
+            $site = Get-FrameSite -Line $line
+            # 栈帧含 module!symbol，或已卸载模块的 <Unloaded_x.dll>+0x…（崩溃点本身）
+            if ($site -and ($site -match '!' -or $site -match '^<Unloaded_')) {
                 [void]$cur.All.Add($site)
-                if ($site -notmatch $sysOrQt) { [void]$cur.Biz.Add($site) }
+                if ($site -notmatch $sysOrQt -and $site -notmatch '^<Unloaded_') { [void]$cur.Biz.Add($site) }
             }
         }
     }
@@ -205,6 +255,9 @@ function Get-ThreadCluster {
         $last = [Math]::Min($topN - 1, $src.Count - 1)
         [pscustomobject]@{ Tid = $_.Tid; Key = ($src[0..$last] -join ' <- ') }
     } | Group-Object Key | Sort-Object Count -Descending | Select-Object -First $MaxGroups
+    if (-not $rows -or $rows.Count -eq 0) {
+        return @('已读到线程块但未解析出栈帧：确认架构（x86 用 -Arch x86）与命令为 ~*k')
+    }
     return @($rows | ForEach-Object { '{0,6}  {1}' -f $_.Count, $_.Name })
 }
 
@@ -218,6 +271,10 @@ function Get-WaitSummary {
         if ($hit) { $rows += ('{0}  {1}' -f $block.Tid, $hit) }
     }
     if ($rows.Count -eq 0) {
+        $anyFrames = @($blocks | Where-Object { $_.All.Count -gt 0 }).Count
+        if ($anyFrames -eq 0) {
+            return @('已读到线程块但未解析出栈帧：确认架构（x86 用 -Arch x86）与命令为 ~*k')
+        }
         return @('未发现等待类帧：可能是高 CPU 空转，先用 !runaway 对齐再看栈')
     }
     return @($rows | Select-Object -First $MaxThreads)
@@ -244,7 +301,7 @@ if ($commandText -match '\{heap\}') {
     $commandText = $commandText.Replace('{heap}', $Heap)
 }
 
-$cdbPath = Resolve-CdbPath -Explicit $Cdb
+$cdbPath = Resolve-CdbPath -Explicit $Cdb -Arch $Arch
 $stamp = Get-Date -Format 'HHmmss'
 $logPath = Join-Path (Get-Location) ('cdb-' + $Chain + '-' + $stamp + '.txt')
 $extraLog = Join-Path (Get-Location) ('cdb-' + $Chain + '-' + $stamp + '-2.txt')
@@ -267,7 +324,7 @@ try {
         }
         else {
             $roundTwo = Get-CleanLines -Lines (Invoke-CdbOnce -CdbPath $cdbPath -DumpPath $Dump -Symbols $Sym -SrcPath $Src -CommandText ('s -q ' + $Range + ' ' + $vtable) -LogPath $extraLog)
-            $hits = @($roundTwo | Where-Object { $_ -match '^[0-9a-f]{8,}[`][0-9a-f]{8,}\s' })
+            $hits = @($roundTwo | Where-Object { $_ -match '^\s*[0-9a-f]{8,}(?:`[0-9a-f]{8,})?\s' })
             $sample = @($hits | Select-Object -First 3 | ForEach-Object { ($_ -split '\s{2,}')[0] })
             $out = @(('vftable = ' + $vtable))
             $out += @(('实例数 ≈ {0}（搜索范围 {1}）' -f $hits.Count, $Range))
@@ -288,11 +345,13 @@ try {
                 $out = @($hit | Select-Object -First $MaxLines)
             }
             'business' {
-                $out = @($all | Where-Object {
-                        $_ -match '^\s*(?:[0-9a-f]{2}\s+)?[0-9a-f]{8,}[`][0-9a-f]{8,}\s+' -and
-                        $_ -match '!' -and
-                        $_ -notmatch $sysOrQt -and
-                        $_ -notmatch '!(__scrt_|invoke_main|mainCRTStartup|WinMainCRTStartup|_start)'
+                $out = @($all | ForEach-Object {
+                        $site = Get-FrameSite -Line $_
+                        if (-not $site) { return }
+                        if ($site -notmatch '!' -and $site -notmatch '^<Unloaded_') { return }
+                        if ($site -match $sysOrQt) { return }
+                        if ($site -match '!(__scrt_|invoke_main|mainCRTStartup|WinMainCRTStartup|_start)') { return }
+                        $site
                     } | Select-Object -First 12)
                 if ($out.Count -eq 0) { $out = @('未发现业务帧：崩溃可能发生在库内部，改用 -Chain crash 看完整栈') }
             }

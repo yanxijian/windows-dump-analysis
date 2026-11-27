@@ -7,7 +7,7 @@
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11-0078d4.svg)](#)
 [![DSH skill](https://img.shields.io/badge/DeepSeek%20Harness-skill-6a5acd.svg)](#)
 
-<!-- translated-from: README.md sha256:68935b31c575 -->
+<!-- translated-from: README.md sha256:cf56fab9a9a3 -->
 
 **네이티브 C++ 및 Qt** 애플리케이션의 Windows 사용자 모드 덤프를 `cdb.exe` 만으로 분석하는
 [DeepSeek Harness](https://github.com/deepseek-ai) 스킬입니다.
@@ -32,7 +32,7 @@ cdb.exe -z app.dmp -y "<pdbs>;SRV*C:\Symbols*https://msdl.microsoft.com/download
 - **소스 확인은 필수** — 스택의 줄 번호는 단서일 뿐 결론이 아닙니다. 근본 원인을 말하기 전에 로컬 소스의 해당 줄 주변을 읽도록 강제합니다.
 - **미니덤프 분기** — 힙 구조가 없는 덤프에서는 `!address -summary` 와 전체 스레드 스택 클러스터링으로 전환하고, 전체 덤프 수집 파라미터(`.dump /ma`, `procdump -ma`, WER `LocalDumps`)를 구체적으로 제시합니다.
 - **출력은 구조적으로 유한** — 수천 줄이 나올 수 있는 명령은 반드시 임시 로그로 저장한 뒤 필터링하고 마지막에 삭제합니다. `scripts/cdb-chain.ps1` 이 `-MaxLines` 와 자동 정리로 이 규칙을 기계적으로 보장합니다.
-- **증거 사다리와 신뢰도** — `!analyze -v` 의 버킷 이름과 `MODULE_NAME` 은 후보를 좁히는 데만 쓰고, 결론에는 위반된 불변식과 그 증거를 반드시 적습니다.
+- **증거 사다리와 결론 등급** — `!analyze -v` 의 버킷 이름과 `MODULE_NAME` 은 후보를 좁히는 데만 쓰고, 결론에는 위반된 불변식·증거·등급(진단만 / 수정 후보 / 수정 확인)을 반드시 적습니다.
 
 ## 설치
 
