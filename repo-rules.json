@@ -72,7 +72,16 @@
     "limit": 140,
     "tab_width": 2
   },
-  "forbidden": [],
+  "forbidden": [
+    {
+      "id": "mojibake",
+      "globs": [
+        "*.md"
+      ],
+      "pattern": "(Ã|Â|â€|ï¼|ã€)",
+      "message": "mojibake: this file was rewritten through a wrong code page; re-save it as UTF-8"
+    }
+  ],
   "headers": {
     "globs": [],
     "first_line": "#pragma once",
